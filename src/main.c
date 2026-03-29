@@ -843,6 +843,9 @@ static int run_ws_mode(Options *opt)
 
 /* ------------------------------------------------------------------ */
 
+static const char* overlayPath = "/home/pi/testoverlay.png";
+static bool overlayLoaded = false;
+
 int main(int argc, char *argv[])
 {
     Options opt;
@@ -1067,6 +1070,12 @@ int main(int argc, char *argv[])
                     drm_subtitle_update(&drm, p->output_idx, sub);
                     p->last_sub_text = sub;
                 }
+            }
+
+            if (!overlayLoaded)
+            {
+                drm_overlay_image_update(&drm, p->output_idx, overlayPath);
+                overlayLoaded = true;
             }
 
             if (p->frame_count == 1 || p->wall_start == 0)

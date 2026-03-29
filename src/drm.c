@@ -1,5 +1,6 @@
 #include "log.h"
 #include "drm.h"
+#include "image.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -429,6 +430,29 @@ static void render_subtitle_frame(DrmOutput *out, const char *text)
                       (unsigned char)lines[li][ci],
                       disp_w, disp_h);
         }
+    }
+}
+
+static void render_overlay_image_frame(DrmOutput *out, const char *path)
+{
+    if (!out->ovl_map || !path || !path[0]) return;
+
+    uint32_t *buf      = (uint32_t *)out->ovl_map;
+    uint32_t  pitch_px = out->ovl_pitch / 4;
+    uint32_t  disp_w   = out->mode_w;
+    uint32_t  disp_h   = out->mode_h;
+
+    vlog("Rendering overlay\r\n");
+
+    uint8_t *pixels = NULL;
+    int w = 0, h = 0, stride = 0;
+    if (image_decode_xrgb(path, &pixels, &w, &h, &stride) == 0) {
+        vlog("Overlay image decoded. Width: %u, height: %u, stride: %u\r\n", w, h, stride);
+        /* Clear to fully transparent */
+        memset(out->ovl_map, 0, out->ovl_buf_size);
+        memcpy(buf, pixels, stride * h);
+
+        free(pixels);
     }
 }
 
@@ -1136,6 +1160,22 @@ int drm_subtitle_update(DrmContext *ctx, int output_idx, const char *text)
     render_subtitle_frame(out, text);
     do_overlay_commit(ctx->fd, out, out->ovl_fb_id);
     out->ovl_showing = 1;
+    return 0;
+}
+
+/* ------------------------------------------------------------------ */
+
+int drm_overlay_image_update(DrmContext *ctx, int output_idx, const char *path)
+{
+    if (output_idx < 0 || output_idx >= ctx->output_count) return 0;
+    DrmOutput *out = &ctx->outputs[output_idx];
+
+    if (!out->ovl_plane_id || !out->ovl_map) return 0;
+
+    render_overlay_image_frame(out, path);
+    do_overlay_commit(ctx->fd, out, out->ovl_fb_id);
+    out->ovl_showing = 1;
+
     return 0;
 }
 

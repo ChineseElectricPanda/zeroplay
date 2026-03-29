@@ -100,6 +100,11 @@ int  drm_present_image(DrmContext *ctx, int output_idx,
  */
 int  drm_subtitle_update(DrmContext *ctx, int output_idx, const char *text);
 
+/*
+ * Update the overlay image.
+ */
+int drm_overlay_image_update(DrmContext *ctx, int output_idx, const char *path);
+
 void drm_close(DrmContext *ctx);
 
 #endif
